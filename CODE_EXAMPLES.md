@@ -188,6 +188,11 @@ void AYourGameMode::LoginWithCustomId()
 }
 ````
 
+**GDK 2610:** `FPFAuthenticationGetEntityRequest::entity` is no longer available,
+matching the native SDK targeted by this plugin version. GetEntity uses the
+authenticated entity by default. Calls that previously selected another entity
+through this member need to be reviewed when upgrading.
+
 ### 3. Using PlayFab Services
 
 Once authenticated, you can use various PlayFab services. Here are examples using the Unreal-specific FPF* APIs:

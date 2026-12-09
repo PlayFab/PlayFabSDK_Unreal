@@ -342,4 +342,85 @@ bool FPlayFabAbandonedLobbyCleanupTest::RunTest(const FString&)
     return true;
 }
 
+namespace
+{
+    bool TestDestroyCompletion(FAutomationTestBase& Test, bool bServerDelete)
+    {
+        for (int32 Scenario = 0; Scenario < 4; ++Scenario)
+        {
+            FJoinTestContext Context;
+            const auto State = Context.AddState();
+            State->bSteamJoin = false;
+            State->SteamJoinCompletion = PlayFabSessionJoin::FState{};
+            const auto Handle = FPlayFabLobbyJoinTestAccessor::Track(*Context.Lobby, State, true);
+            int32 CallerCompletions = 0;
+            bool bCallerSucceeded = false;
+            FPlayFabSessionStatePtr Replacement;
+            Test.TestTrue(TEXT("Normal destruction accepts the caller's completion"),
+                Context.Sessions->DestroySession(State->SessionName,
+                    FOnDestroySessionCompleteDelegate::CreateLambda([&](FName Name, bool bSuccess)
+                    {
+                        ++CallerCompletions;
+                        bCallerSucceeded = bSuccess;
+                        Test.TestFalse(TEXT("Old state is removed before the caller can retry"),
+                            Context.Sessions->GetSessionStatePtr(Name).IsValid());
+                        Replacement = Context.AddState();
+                    })));
+            // Model a pending Party leave without invoking a live Party network.
+            State->DestroyCompletionState = PlayFabDestroySessionCompletion::FState{};
+            State->DestroyCompletionState.Begin(Scenario == 0, true);
+            if (Scenario == 1)
+            {
+                Context.Sessions->OnPartyNetworkLeaveCompleted(State->SessionName, true);
+            }
+            auto CompleteLobby = [&]()
+            {
+                if (bServerDelete)
+                {
+                    PFLobbyServerDeleteLobbyCompletedStateChange Event{};
+                    Event.lobby = Handle;
+                    Context.Lobby->HandleServerDeleteLobbyCompleted(Event);
+                }
+                else
+                {
+                    DeliverLeave(*Context.Lobby, Handle);
+                }
+            };
+            CompleteLobby();
+            if (Scenario >= 2)
+            {
+                Test.TestEqual(TEXT("Lobby completion waits for Party"), CallerCompletions, 0);
+                Test.TestTrue(TEXT("Pending destruction retains session ownership"),
+                    Context.Sessions->GetSessionStatePtr(State->SessionName) == State);
+                Context.Sessions->OnPartyNetworkLeaveCompleted(State->SessionName, Scenario != 3);
+            }
+            Test.TestEqual(TEXT("The saved caller completion fires exactly once"), CallerCompletions, 1);
+            Test.TestEqual(TEXT("Caller receives the combined cleanup result"), bCallerSucceeded, Scenario != 3);
+            Test.TestEqual(TEXT("Global destruction completes once"), Context.DestroyCompletions, 1);
+            CompleteLobby();
+            Context.Sessions->OnPartyNetworkLeaveCompleted(State->SessionName, true);
+            Test.TestEqual(TEXT("Duplicate cleanup cannot invoke the caller twice"), CallerCompletions, 1);
+            Test.TestTrue(TEXT("Late old-lobby callbacks preserve the replacement"),
+                Replacement.IsValid() && Context.Sessions->GetSessionStatePtr(State->SessionName) == Replacement);
+        }
+        return true;
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPlayFabLobbyDestroyCallbackTest,
+    "PlayFab.OSS.Session.DestroyCompletion.LobbyCallerCallback",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+bool FPlayFabLobbyDestroyCallbackTest::RunTest(const FString&)
+{
+    return TestDestroyCompletion(*this, false);
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPlayFabServerDeleteCallbackTest,
+    "PlayFab.OSS.Session.DestroyCompletion.ServerDeleteCallerCallback",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+bool FPlayFabServerDeleteCallbackTest::RunTest(const FString&)
+{
+    return TestDestroyCompletion(*this, true);
+}
+
 #endif

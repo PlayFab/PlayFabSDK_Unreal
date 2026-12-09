@@ -2443,7 +2443,7 @@ const PFAccountManagementUnlinkAndroidDeviceIDRequest* ConvertUnlinkAndroidDevic
 	return ConvertedType;
 }
 
-TSharedPtr<const FPFAccountManagementUnlinkAppleRequest> ConvertUnlinkAppleRequestToUnreal(const PFAccountManagementUnlinkAppleRequest* Datatype) {
+TSharedPtr<const FPFAccountManagementUnlinkAppleRequest> ConvertUnlinkAppleRequestToUnreal(const PFAccountManagementClientUnlinkAppleRequest* Datatype) {
 	if (Datatype == nullptr)
 	{
 		return nullptr;
@@ -2457,13 +2457,13 @@ TSharedPtr<const FPFAccountManagementUnlinkAppleRequest> ConvertUnlinkAppleReque
 	return ConvertedType;
 }
 
-const PFAccountManagementUnlinkAppleRequest* ConvertUnlinkAppleRequestToPlayfab(TSharedPtr<const FPFAccountManagementUnlinkAppleRequest> Datatype) {
+const PFAccountManagementClientUnlinkAppleRequest* ConvertUnlinkAppleRequestToPlayfab(TSharedPtr<const FPFAccountManagementUnlinkAppleRequest> Datatype) {
 	if (!Datatype.IsValid())
 	{
 		return nullptr;
 	}
 
-	const PFAccountManagementUnlinkAppleRequest* ConvertedType = new PFAccountManagementUnlinkAppleRequest{
+	const PFAccountManagementClientUnlinkAppleRequest* ConvertedType = new PFAccountManagementClientUnlinkAppleRequest{
 		.customTags = ConvertFStringMapToPlayfab(Datatype->customTags),
 		.customTagsCount = (uint32_t)Datatype->customTags.Num()
 	};
@@ -2587,7 +2587,7 @@ const PFAccountManagementClientUnlinkFacebookInstantGamesIdRequest* ConvertClien
 	return ConvertedType;
 }
 
-TSharedPtr<const FPFAccountManagementUnlinkGameCenterAccountRequest> ConvertUnlinkGameCenterAccountRequestToUnreal(const PFAccountManagementUnlinkGameCenterAccountRequest* Datatype) {
+TSharedPtr<const FPFAccountManagementUnlinkGameCenterAccountRequest> ConvertUnlinkGameCenterAccountRequestToUnreal(const PFAccountManagementClientUnlinkGameCenterAccountRequest* Datatype) {
 	if (Datatype == nullptr)
 	{
 		return nullptr;
@@ -2601,13 +2601,13 @@ TSharedPtr<const FPFAccountManagementUnlinkGameCenterAccountRequest> ConvertUnli
 	return ConvertedType;
 }
 
-const PFAccountManagementUnlinkGameCenterAccountRequest* ConvertUnlinkGameCenterAccountRequestToPlayfab(TSharedPtr<const FPFAccountManagementUnlinkGameCenterAccountRequest> Datatype) {
+const PFAccountManagementClientUnlinkGameCenterAccountRequest* ConvertUnlinkGameCenterAccountRequestToPlayfab(TSharedPtr<const FPFAccountManagementUnlinkGameCenterAccountRequest> Datatype) {
 	if (!Datatype.IsValid())
 	{
 		return nullptr;
 	}
 
-	const PFAccountManagementUnlinkGameCenterAccountRequest* ConvertedType = new PFAccountManagementUnlinkGameCenterAccountRequest{
+	const PFAccountManagementClientUnlinkGameCenterAccountRequest* ConvertedType = new PFAccountManagementClientUnlinkGameCenterAccountRequest{
 		.customTags = ConvertFStringMapToPlayfab(Datatype->customTags),
 		.customTagsCount = (uint32_t)Datatype->customTags.Num()
 	};

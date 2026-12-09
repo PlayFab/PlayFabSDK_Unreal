@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
-	"Version": 30104,
-	"VersionName": "3.1.4",
+	"Version": 30105,
+	"VersionName": "3.1.5",
 	"Modules": [
 		{
 			"Name": "PlayFabUnreal",

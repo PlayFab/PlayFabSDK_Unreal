@@ -1425,8 +1425,7 @@ TSharedPtr<const FPFAuthenticationGetEntityRequest> ConvertGetEntityRequestToUnr
 
 	TSharedPtr<const FPFAuthenticationGetEntityRequest> ConvertedType = MakeShared<FPFAuthenticationGetEntityRequest>(FPFAuthenticationGetEntityRequest{
 		.customTags = ConvertCharMapToUnreal(Datatype->customTags, Datatype->customTagsCount),
-		.customTagsCount = Datatype->customTagsCount,
-		.entity = ConvertEntityKeyToUnreal(Datatype->entity)
+		.customTagsCount = Datatype->customTagsCount
 	});
 
 	return ConvertedType;
@@ -1440,8 +1439,7 @@ const PFAuthenticationGetEntityRequest* ConvertGetEntityRequestToPlayfab(TShared
 
 	const PFAuthenticationGetEntityRequest* ConvertedType = new PFAuthenticationGetEntityRequest{
 		.customTags = ConvertFStringMapToPlayfab(Datatype->customTags),
-		.customTagsCount = (uint32_t)Datatype->customTags.Num(),
-		.entity = ConvertEntityKeyToPlayfab(Datatype->entity)
+		.customTagsCount = (uint32_t)Datatype->customTags.Num()
 	};
 
 	return ConvertedType;

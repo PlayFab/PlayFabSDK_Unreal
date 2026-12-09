@@ -1458,11 +1458,6 @@ struct FPFAuthenticationGetEntityRequest
 	/// </summary>
 	uint32 customTagsCount;
 
-	/// <summary>
-	/// (Optional) The optional entity to perform this action on. Defaults to the currently logged in entity.
-	/// </summary>
-	_Maybenull_ TSharedPtr<const FPFEntityKey> entity;
-
 };
 
 

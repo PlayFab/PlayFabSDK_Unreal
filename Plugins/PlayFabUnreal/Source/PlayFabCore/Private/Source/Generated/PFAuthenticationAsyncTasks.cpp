@@ -2214,8 +2214,7 @@ void FPFAuthenticationGetEntityAsyncTask::DoWork()
 {
 	const PFAuthenticationGetEntityRequest RequestType = {
 		.customTags = ConvertFStringMapToPlayfab(request.customTags),
-		.customTagsCount = (uint32_t)request.customTags.Num(),
-		.entity = ConvertEntityKeyToPlayfab(request.entity)
+		.customTagsCount = (uint32_t)request.customTags.Num()
 	};
 	HRESULT hr = PFAuthenticationGetEntityAsync(entityHandle.Get(), &RequestType, *mAsyncBlock);
 
@@ -2263,8 +2262,7 @@ void FPFAuthenticationGetEntityWithSecretKeyAsyncTask::DoWork()
 {
 	const PFAuthenticationGetEntityRequest RequestType = {
 		.customTags = ConvertFStringMapToPlayfab(request.customTags),
-		.customTagsCount = (uint32_t)request.customTags.Num(),
-		.entity = ConvertEntityKeyToPlayfab(request.entity)
+		.customTagsCount = (uint32_t)request.customTags.Num()
 	};
 	HRESULT hr = PFAuthenticationGetEntityWithSecretKeyAsync(serviceConfigHandle.Get(), ConvertFStringToCharPtr(secretKey), &RequestType, *mAsyncBlock);
 

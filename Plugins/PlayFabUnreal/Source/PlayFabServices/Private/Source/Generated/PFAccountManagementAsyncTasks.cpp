@@ -2143,7 +2143,7 @@ FClientUnlinkAppleAsyncTask::FClientUnlinkAppleAsyncTask(
 
 void FClientUnlinkAppleAsyncTask::DoWork()
 {
-	const PFAccountManagementUnlinkAppleRequest RequestType = {
+	const PFAccountManagementClientUnlinkAppleRequest RequestType = {
 		.customTags = ConvertFStringMapToPlayfab(Request.customTags),
 		.customTagsCount = (uint32_t)Request.customTags.Num()
 	};
@@ -2363,7 +2363,7 @@ FClientUnlinkGameCenterAccountAsyncTask::FClientUnlinkGameCenterAccountAsyncTask
 
 void FClientUnlinkGameCenterAccountAsyncTask::DoWork()
 {
-	const PFAccountManagementUnlinkGameCenterAccountRequest RequestType = {
+	const PFAccountManagementClientUnlinkGameCenterAccountRequest RequestType = {
 		.customTags = ConvertFStringMapToPlayfab(Request.customTags),
 		.customTagsCount = (uint32_t)Request.customTags.Num()
 	};

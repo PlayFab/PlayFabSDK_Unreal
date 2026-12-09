@@ -1426,40 +1426,7 @@ void FPlayFabLobby::DoWork()
 			case PFLobbyStateChangeType::ServerDeleteLobbyCompleted:
 			{
 				const auto& DeleteCompleted = static_cast<const PFLobbyServerDeleteLobbyCompletedStateChange&>(StateChange);
-				UE_LOG_ONLINE(Verbose, TEXT("Received ServerDeleteLobbyCompleted: lobby=0x%p"), DeleteCompleted.lobby);
-
-				if (DeleteCompleted.lobby != nullptr)
-				{
-					if (FailedCreateLobbyCleanupHandles.Remove(DeleteCompleted.lobby) > 0)
-					{
-                        JoinLobbyOperations.Remove(DeleteCompleted.lobby);
-						LobbySessionMap.Remove(DeleteCompleted.lobby);
-						break;
-					}
-
-					FName* SessionName = LobbySessionMap.Find(DeleteCompleted.lobby);
-					if (SessionName != nullptr)
-					{
-						auto SessionInterface = OSSPlayFab->GetSessionInterfacePlayFab();
-						FNamedOnlineSessionPtr ExistingNamedSession = SessionInterface->GetNamedSessionPtr(*SessionName);
-
-						if (ExistingNamedSession.IsValid() && ExistingNamedSession->SessionState == EOnlineSessionState::Destroying)
-						{
-                            const FName CompletedSessionName = *SessionName;
-                            const auto SessionState = SessionInterface->GetSessionStatePtr(CompletedSessionName);
-                            if (!SessionState.IsValid() || !SessionState->bSteamJoin)
-                            {
-                                SessionInterface->RemoveNamedSession(CompletedSessionName);
-                            }
-							LobbySessionMap.Remove(DeleteCompleted.lobby);
-                            TriggerOnLeaveLobbyCompletedDelegates(CompletedSessionName, true);
-						}
-					}
-				}
-				else
-				{
-					TriggerOnLeaveLobbyCompletedDelegates(FName(), false);
-				}
+				HandleServerDeleteLobbyCompleted(DeleteCompleted);
 				break;
 			}
 			case PFLobbyStateChangeType::JoinArrangedLobbyCompleted:
@@ -2173,6 +2140,35 @@ void FPlayFabLobby::HandleForceRemoveMember(const PFLobbyForceRemoveMemberComple
 	}
 }
 
+void FPlayFabLobby::HandleServerDeleteLobbyCompleted(const PFLobbyServerDeleteLobbyCompletedStateChange& StateChange)
+{
+    UE_LOG_ONLINE(Verbose, TEXT("Received ServerDeleteLobbyCompleted: lobby=0x%p"), StateChange.lobby);
+    if (StateChange.lobby == nullptr)
+    {
+        TriggerOnLeaveLobbyCompletedDelegates(FName(), false);
+        return;
+    }
+    if (FailedCreateLobbyCleanupHandles.Remove(StateChange.lobby) > 0)
+    {
+        JoinLobbyOperations.Remove(StateChange.lobby);
+        LobbySessionMap.Remove(StateChange.lobby);
+        return;
+    }
+    const FName* SessionName = LobbySessionMap.Find(StateChange.lobby);
+    if (SessionName != nullptr)
+    {
+        const auto SessionInterface = OSSPlayFab->GetSessionInterfacePlayFab();
+        const FNamedOnlineSessionPtr Session = SessionInterface->GetNamedSessionPtr(*SessionName);
+        if (Session.IsValid() && Session->SessionState == EOnlineSessionState::Destroying)
+        {
+            const FName CompletedSessionName = *SessionName;
+            LobbySessionMap.Remove(StateChange.lobby);
+            // The session layer retains ownership until both lobby and Party cleanup finish.
+            TriggerOnLeaveLobbyCompletedDelegates(CompletedSessionName, true);
+        }
+    }
+}
+
 void FPlayFabLobby::HandleLeaveLobbyCompleted(const PFLobbyLeaveLobbyCompletedStateChange& StateChange)
 {
 	UE_LOG_ONLINE(Verbose, TEXT("HandleLeaveLobbyCompleted: lobby: 0x%p"), StateChange.lobby);
@@ -2268,13 +2264,8 @@ void FPlayFabLobby::HandleLeaveLobbyCompleted(const PFLobbyLeaveLobbyCompletedSt
 		if (ExistingNamedSession->SessionState == EOnlineSessionState::Destroying)
 		{
             const FName CompletedSessionName = *SessionName;
-            const auto SessionState = SessionInterface->GetSessionStatePtr(CompletedSessionName);
-            // Steam join rollback owns state until lobby, Party and native cleanup finish.
-            if (!SessionState.IsValid() || !SessionState->bSteamJoin)
-            {
-                SessionInterface->RemoveNamedSession(CompletedSessionName);
-            }
 			LobbySessionMap.Remove(StateChange.lobby);
+            // The session layer must invoke the saved caller completion before releasing state.
             TriggerOnLeaveLobbyCompletedDelegates(CompletedSessionName, true);
 		}
 		else

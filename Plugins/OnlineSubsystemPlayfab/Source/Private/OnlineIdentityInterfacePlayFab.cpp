@@ -128,7 +128,7 @@ bool FOnlineIdentityPlayFab::AutoLogin(int32 LocalUserNum)
 			if (NativeIdentityInterface->GetLoginStatus(LocalUserNum) == ELoginStatus::LoggedIn)
 			{
 				UE_LOG_ONLINE_IDENTITY(Verbose, TEXT("FOnlineIdentityPlayFab::AutoLogin: LocalUserNum=%d is signed in natively but not queued for PlayFab authentication yet; queueing '%s'."), LocalUserNum, *PlatformUserIdCandidates[0]);
-				UsersToAuth.Add(PlatformUserIdCandidates[0]);
+				QueueUserForAuthentication(PlatformUserIdCandidates[0]);
 				bThisUserAuthPending = true;
 			}
 		}
@@ -412,7 +412,7 @@ void FOnlineIdentityPlayFab::Tick(float DeltaTime)
 						User->GetUserAttribute(USER_ATTR_ID, PlatformUserIdStr);
 						if (!PlatformUserIdStr.IsEmpty())
 						{
-							UsersToAuth.Add(PlatformUserIdStr);
+							QueueUserForAuthentication(PlatformUserIdStr);
 						}
 					}
 #if defined(OSS_PLAYFAB_WIN64) || defined(OSS_PLAYFAB_PLAYSTATION)
@@ -553,7 +553,7 @@ void FOnlineIdentityPlayFab::OnLoginStatusChanged(int32 LocalUserNum, ELoginStat
 				IsNativePlatformAuthenticationSupported() &&
 				!PlatformUserIdStr.IsEmpty())
 			{
-				UsersToAuth.Add(PlatformUserIdStr);
+				QueueUserForAuthentication(PlatformUserIdStr);
 			}
 			else if (NewStatus == ELoginStatus::NotLoggedIn)
 			{
@@ -575,7 +575,7 @@ void FOnlineIdentityPlayFab::OnLoginComplete(int32 LocalUserNum, bool bWasSucces
 			IsNativePlatformAuthenticationSupported() &&
 			!UserId.ToString().IsEmpty())
 		{
-			UsersToAuth.Add(UserId.ToString());
+			QueueUserForAuthentication(UserId.ToString());
 		}
 	}
 }
@@ -597,6 +597,35 @@ void FOnlineIdentityPlayFab::OnLogoutComplete(int32 LocalUserNum, bool bWasSucce
 			}
 		}
 	}
+}
+
+void FOnlineIdentityPlayFab::QueueUserForAuthentication(const FString& PlatformUserIdStr)
+{
+	AuthFailureCountsByUser.Remove(PlatformUserIdStr);
+	UsersToAuth.Add(PlatformUserIdStr);
+}
+
+void FOnlineIdentityPlayFab::QueueUserForTokenRefresh(const FString& PlatformUserIdStr)
+{
+	// Token expiry must not restart an exhausted authentication retry budget.
+	if (AuthFailureCountsByUser.FindRef(PlatformUserIdStr) < MaxAuthFailuresBeforeGivingUp)
+	{
+		UsersToAuth.Add(PlatformUserIdStr);
+	}
+}
+
+int32 FOnlineIdentityPlayFab::RecordAuthenticationFailure(const FString& PlatformUserIdStr)
+{
+	TimeSinceLastAuth = 0.0f;
+	int32& FailureCountForUser = AuthFailureCountsByUser.FindOrAdd(PlatformUserIdStr);
+	++FailureCountForUser;
+	CurrentAuthCoolDownTime = FMath::Min(AuthCoolDownTime * FMath::Pow(2.0f, static_cast<float>(FailureCountForUser - 1)), MaxAuthCoolDownTime);
+	if (FailureCountForUser >= MaxAuthFailuresBeforeGivingUp)
+	{
+		UsersToAuth.Remove(PlatformUserIdStr);
+		CurrentAuthCoolDownTime = AuthCoolDownTime;
+	}
+	return FailureCountForUser;
 }
 
 void FOnlineIdentityPlayFab::TryAuthenticateUsers()
@@ -625,7 +654,7 @@ void FOnlineIdentityPlayFab::TryAuthenticateUsers()
 	{
 		if (FDateTime::Now() > LocalUser->GetEntityTokenUpdateTime())
 		{
-			UsersToAuth.Add(LocalUser->GetPlatformUserId());
+			QueueUserForTokenRefresh(LocalUser->GetPlatformUserId());
 		}
 	}
 	
@@ -645,18 +674,11 @@ void FOnlineIdentityPlayFab::TryAuthenticateUsers()
 			if (!AuthenticateUser(PlatformUserIdStr))
 			{
 				// Keep queued and retry with backoff when startup fails.
-				TimeSinceLastAuth = 0.0f;
-
-				int32& FailureCountForUser = AuthFailureCountsByUser.FindOrAdd(PlatformUserIdStr);
-				++FailureCountForUser;
-				CurrentAuthCoolDownTime = FMath::Min(AuthCoolDownTime * FMath::Pow(2.0f, static_cast<float>(FailureCountForUser - 1)), MaxAuthCoolDownTime);
+				const int32 FailureCountForUser = RecordAuthenticationFailure(PlatformUserIdStr);
 
 				if (FailureCountForUser >= MaxAuthFailuresBeforeGivingUp)
 				{
-					UE_LOG_ONLINE(Warning, TEXT("FOnlineIdentityPlayFab::TryAuthenticateUsers: could not start authentication %d times for user %s; giving up until the user is re-queued"), FailureCountForUser, *PlatformUserIdStr);
-					UsersToAuth.Remove(PlatformUserIdStr);
-					AuthFailureCountsByUser.Remove(PlatformUserIdStr);
-					CurrentAuthCoolDownTime = AuthCoolDownTime;
+					UE_LOG_ONLINE(Warning, TEXT("FOnlineIdentityPlayFab::TryAuthenticateUsers: could not start authentication %d times for user %s; pausing until explicit sign-in or resume"), FailureCountForUser, *PlatformUserIdStr);
 
 					const int32 ResolvedUserNum = ResolveLocalUserNumForPlatformUserId(PlatformUserIdStr);
 					if (ResolvedUserNum != INDEX_NONE)
@@ -693,6 +715,7 @@ void FOnlineIdentityPlayFab::CleanUpLocalUsers()
 	ServerEntity.Reset();
 
 	UsersToAuth.Empty();
+	AuthFailureCountsByUser.Empty();
 	UserAuthRequestsInFlight.Empty();
 	bServerAuthFailed = false;
 
@@ -1277,19 +1300,11 @@ void FOnlineIdentityPlayFab::Auth_PFAuthRequestComplete(bool bSucceeded, const F
 	}
 	else
 	{
-		TimeSinceLastAuth = 0.0f;
-
-		int32& FailureCountForUser = AuthFailureCountsByUser.FindOrAdd(UserPlatformIdStr);
-		++FailureCountForUser;
-		CurrentAuthCoolDownTime = FMath::Min(AuthCoolDownTime * FMath::Pow(2.0f, static_cast<float>(FailureCountForUser - 1)), MaxAuthCoolDownTime);
+		const int32 FailureCountForUser = RecordAuthenticationFailure(UserPlatformIdStr);
 
 		if (FailureCountForUser >= MaxAuthFailuresBeforeGivingUp)
 		{
-			UE_LOG_ONLINE(Warning, TEXT("FOnlineIdentityPlayFab::Auth_PFAuthRequestComplete: authentication failed %d times for user %s; giving up until the user is re-queued"), FailureCountForUser, *UserPlatformIdStr);
-			UsersToAuth.Remove(UserPlatformIdStr);
-
-			AuthFailureCountsByUser.Remove(UserPlatformIdStr);
-			CurrentAuthCoolDownTime = AuthCoolDownTime;
+			UE_LOG_ONLINE(Warning, TEXT("FOnlineIdentityPlayFab::Auth_PFAuthRequestComplete: authentication failed %d times for user %s; pausing until explicit sign-in or resume"), FailureCountForUser, *UserPlatformIdStr);
 		}
 		else
 		{
@@ -1514,6 +1529,7 @@ void FOnlineIdentityPlayFab::RemoveLocalUser(const FString& PlatformUserIdStr)
 
 		UserAuthRequestsInFlight.Remove(PlatformUserIdStr);
 		UsersToAuth.Remove(PlatformUserIdStr);
+		AuthFailureCountsByUser.Remove(PlatformUserIdStr);
 
 		// Check if this is the server entity
 		if (ServerEntity.IsValid() && ServerEntity->GetPlatformUserId().Compare(PlatformUserIdStr, ESearchCase::IgnoreCase) == 0)

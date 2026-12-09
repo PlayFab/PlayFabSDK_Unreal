@@ -3,7 +3,7 @@
 [![Latest release][badge-release]][link-release]
 [![License: MIT][badge-license]][link-license]
 [![Unreal Engine 5.8][badge-unreal]][link-unreal]
-[![Microsoft GDK April 2026 Update 2][badge-gdk]][link-gdk]
+[![Microsoft GDK 2610][badge-gdk]][link-gdk]
 [![Documentation on Microsoft Learn][badge-docs]][link-docs]
 [![Visit our Blog][badge-blog]][link-blog]
 [![Join us on Discord][badge-discord]][link-discord]
@@ -27,7 +27,7 @@ The PlayFab Unreal Engine Plugin provides comprehensive integration with PlayFab
 Before integrating the PlayFab Unreal Plugin into your project, ensure you have the following:
 
 ### Software Requirements
-- **[Game Development Kit](https://learn.microsoft.com/en-us/gaming/gdk/) 2604 Update 2 (260402)**, or a later version supported by your Unreal Engine build
+- **[Game Development Kit](https://learn.microsoft.com/en-us/gaming/gdk/) 2610 (261000)** for this plugin version
 - **Unreal Engine 5.8** (either public version or built from source)
 - **PlayFab Account** with a configured title
 
@@ -48,7 +48,9 @@ To access PlayStation and Switch support, please follow the official process out
 
 ### GDK Setup
 
-Unreal Engine 5.8 reads its supported GDK range from `Engine\Config\Microsoft\GDK_SDK.json`. The default UE 5.8 integration supports GDK 2604 Update 2 (`260402`). Ensure the installed GDK falls within the `MinGDKVersion` and `MaxGDKVersion` configured by your engine build. To use a different compatible GDK version, update the version fields in that file.
+Each plugin version targets a specific GDK version; this version targets GDK 2610 (`261000`), not earlier editions. Use the corresponding plugin release when building with another GDK.
+
+Unreal Engine 5.8 reads its supported GDK range from `Engine\Config\Microsoft\GDK_SDK.json`. Configure your engine build to select `261000` and ensure it falls within the configured `MinGDKVersion` and `MaxGDKVersion`. Installing the SDK alone does not change the version selected by Unreal.
 
 ### Private Platform Setup (PlayStation / Switch)
 
@@ -505,7 +507,7 @@ if (bEnabled)
 [link-license]: LICENSE
 [badge-unreal]: https://img.shields.io/badge/Unreal%20Engine-5.8-0E1128?logo=unrealengine&logoColor=white
 [link-unreal]: https://www.unrealengine.com/
-[badge-gdk]: https://img.shields.io/badge/Microsoft%20GDK-April%202026%20Update%202-107C10
+[badge-gdk]: https://img.shields.io/badge/Microsoft%20GDK-2610%20%28261000%29-107C10
 [link-gdk]: https://github.com/microsoft/GDK/releases
 [badge-docs]: https://img.shields.io/badge/docs-Microsoft%20Learn-0078D4
 [link-docs]: https://learn.microsoft.com/xbox/playfab/sdks/unified-unreal/overview

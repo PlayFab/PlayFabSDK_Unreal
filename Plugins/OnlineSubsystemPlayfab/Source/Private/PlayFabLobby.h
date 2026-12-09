@@ -84,6 +84,7 @@ public:
 	void HandleOnAddMemberCompleted(const PFLobbyAddMemberCompletedStateChange& StateChange);
 	void HandleOnMemberRemoved(const PFLobbyMemberRemovedStateChange& StateChange);
 	void HandleLeaveLobbyCompleted(const PFLobbyLeaveLobbyCompletedStateChange& StateChange);
+	void HandleServerDeleteLobbyCompleted(const PFLobbyServerDeleteLobbyCompletedStateChange& StateChange);
 	void HandleFindLobbiesCompleted(const PFLobbyFindLobbiesCompletedStateChange& StateChange);
 	void HandleSendInviteCompleted(const PFLobbySendInviteCompletedStateChange& StateChange);
 	void HandleInviteListenerStatusChanged(const PFLobbyInviteListenerStatusChangedStateChange& StateChange);

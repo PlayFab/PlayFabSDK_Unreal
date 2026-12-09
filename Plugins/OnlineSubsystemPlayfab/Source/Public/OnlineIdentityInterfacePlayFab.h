@@ -251,6 +251,14 @@ protected:
 	void ResolveTimedOutPendingAutoLogins();
 
 private:
+#if WITH_DEV_AUTOMATION_TESTS
+	friend class FPlayFabIdentityRetryTestAccessor;
+#endif
+
+	void QueueUserForAuthentication(const FString& PlatformUserIdStr);
+	void QueueUserForTokenRefresh(const FString& PlatformUserIdStr);
+	int32 RecordAuthenticationFailure(const FString& PlatformUserIdStr);
+
 	TArray<TSharedPtr<FPlayFabUser>> LocalPlayFabUsers;
 	TSharedPtr<FPlayFabUser> ServerEntity;
 	TSet<FString> UsersToAuth;
